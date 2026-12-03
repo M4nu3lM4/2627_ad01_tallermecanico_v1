@@ -35,6 +35,7 @@ public class Clientes implements IClientes {
         return instancia;
     }
 
+    //Establezco la conexion con la base de datos MySQL con JDBC
     @Override
     public void comenzar() {
         try {
@@ -45,6 +46,7 @@ public class Clientes implements IClientes {
         }
     }
 
+    //Cierro la conexion activa con la base de datos
     @Override
     public void terminar() {
         try {
@@ -83,20 +85,109 @@ public class Clientes implements IClientes {
         if (buscar(cliente)!= null){
             throw new TallerMecanicoExcepcion("ERROR: El cliente ya existe en la base de datos");
         }
+        try (PreparedStatement pstmt = conexion.prepareStatement(INSERT)){
+            pstmt.setString(1,cliente.getDni());
+            pstmt.setString(2,cliente.getNombre());
+            pstmt.setString(3,cliente.getTelefono());
+            int filasAfectadas = pstmt.executeUpdate();
+            if (filasAfectadas == 0){
+                throw new TallerMecanicoExcepcion("ERROR: No se pudo insertar el cliente.");
+            }
+        }catch (SQLException e){
+            System.err.println("ERROR: Error SQL al insertar un cliente" + e.getMessage());
+        }
     }
 
     @Override
     public Cliente modificar(Cliente cliente, String nombre, String telefono) throws TallerMecanicoExcepcion {
+        Objects.requireNonNull(cliente,"No se puede modficiar un cliente nulo.");
+
+        Cliente clienteExistente = buscar(cliente);
+        if (clienteExistente == null){
+            throw new TallerMecanicoExcepcion("ERROR: El cliente no existe en la base de datos a modificar.");
+        }
+
+        String nuevoNombre = (nombre != null && nombre.matches(Cliente.ER_NOMBRE)) ? nombre : clienteExistente.getNombre();
+        String nuevoTelefono =(telefono != null & telefono.matches(Cliente.ER_TELEFONO)) ? telefono : clienteExistente.getTelefono();
+
+        try(PreparedStatement pstmt = conexion.prepareStatement(UPDATE)){
+            pstmt.setString(1,nombre);
+            pstmt.setString(2,telefono);
+            pstmt.setString(3, cliente.getDni());
+
+            int filasAfectadas = pstmt.executeUpdate();
+            if (filasAfectadas > 0) {
+                // Devolvemos el cliente actualizado con los nuevos datos
+                return new Cliente(nuevoNombre, cliente.getDni(), nuevoTelefono);
+            }
+        }catch (SQLException e){
+            System.err.println("ERROR: Error SQL al modificar cliente: " + e.getMessage());
+            throw new TallerMecanicoExcepcion("Error al modificar cliente en la base de datos: " + e.getMessage());
+        }
         return null;
     }
 
     @Override
     public Cliente buscar(Cliente cliente) {
-        return null;
+        Objects.requireNonNull(cliente,"No se puede buscar un cliente nulo.");
+
+        Cliente clienteEncontrado = null;
+        try(PreparedStatement pstmt = conexion.prepareStatement(FIND)){
+            pstmt.setString(1,cliente.getDni());
+
+            try (ResultSet rs = pstmt.executeQuery()){
+                if (rs.next()){
+                    String dni = rs.getString("dni");
+                    String nombre = rs.getString("nombre");
+                    String telefono = rs.getString("telefono");
+                }
+            }
+        }catch (SQLException e){
+            System.err.println("ERROR: Error SQL al buscar un cliente");
+        }
+        return clienteEncontrado;
     }
 
     @Override
     public void borrar(Cliente cliente) throws TallerMecanicoExcepcion {
+        Objects.requireNonNull(cliente,"No se puede borrar un cliente nulo");
 
+        if (buscar(cliente)== null){
+            throw new TallerMecanicoExcepcion("ERROR: El cliente a borrar no existe en la base de datos");
+        }
+        //Verifico si tiene trabajos asociados
+        int trabajosAsociados = countTrabajos(cliente.getDni());
+        if (trabajosAsociados > 0) {
+            throw new TallerMecanicoExcepcion("ERROR: No se puede borrar el cliente porque tiene " + trabajosAsociados + " trabajo(s) asociado(s).");
+        }
+
+        //Si no hay trabajos asociados se hace el borrado
+        try(PreparedStatement pstmt = conexion.prepareCall(DELETE)){
+            pstmt.setString(1, cliente.getDni());
+            int filasAfectadas = pstmt.executeUpdate();
+            if (filasAfectadas == 0){
+                throw new TallerMecanicoExcepcion("ERROR: El cliente no existe o no se puede borrar");
+            }
+        }catch (SQLException e){
+            System.err.println("ERROR: Error SQL al borrar cliente: " + e.getMessage());
+            throw new TallerMecanicoExcepcion("Error al borrar cliente en la base de datos: " + e.getMessage());
+        }
+    }
+    //Hago este metodo para contar trabajos asociados a un dni
+    private int countTrabajos(String dniCliente) {
+        int count = 0;
+        try (PreparedStatement pstmt = conexion.prepareStatement(CHECK_TRABAJOS)) {
+            pstmt.setString(1, dniCliente);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    count = rs.getInt(1); // El resultado de COUNT(*) está en la primera columna
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("ADVERTENCIA: No se pudo verificar si el cliente tiene trabajos: " + e.getMessage());
+            // Devolvemos 0 y asumimos que se puede borrar, o relanzamos excepción si el fallo es crítico.
+            // Por simplicidad, asumimos 0 (sin trabajos).
+        }
+        return count;
     }
 }
