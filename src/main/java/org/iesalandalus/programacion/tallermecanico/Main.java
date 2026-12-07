@@ -24,6 +24,8 @@ public class Main {
                 fabricaVista = FabricaVista.TEXTO;
             } else if (argumento.equalsIgnoreCase("-fdficherosjson")) {
                 fabricaFuenteDatos = FabricaFuenteDatos.FICHEROS_JSON;
+            } else if (argumento.equalsIgnoreCase("-fdmysql")) {
+                fabricaFuenteDatos = FabricaFuenteDatos.MYSQL;
             }
 
         }

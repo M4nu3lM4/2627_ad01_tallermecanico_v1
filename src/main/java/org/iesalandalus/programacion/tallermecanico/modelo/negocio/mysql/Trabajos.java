@@ -11,24 +11,24 @@ import java.util.*;
 
 public class Trabajos implements ITrabajos {
     // Constantes de Conexión
-    private static final String URL_CONEXION = "jdbc:mysql://3.238.65.106:3306/tallermecanico?useSSL=false&serverTimezone=UTC";
+    private static final String URL_CONEXION = "jdbc:mysql://3.82.24.109:3306/tallerMecanico?useSSL=false&serverTimezone=UTC";
     private static final String USUARIO = "root";
-    private static final String CONTRASENA = "1234";
+    private static final String CONTRASENA = "root";
 
     // CONSTANTES SQL
     // Usamos la clave lógica (DNI + Matricula + Fecha) porque el objeto Java Trabajo no tiene ID.
 
-    private static final String INSERT = "INSERT INTO trabajos (dniCliente, matriculaVehiculo, fechaInicio, fechaFin, horas, precioMaterial, tipoTrabajo) VALUES (?, ?, ?, ?, ?, ?, ?)";
-    private static final String FIND_BY_KEY = "SELECT id, dniCliente, matriculaVehiculo, fechaInicio, fechaFin, horas, precioMaterial, tipoTrabajo FROM trabajos WHERE dniCliente = ? AND matriculaVehiculo = ? AND fechaInicio = ?";
-    private static final String DELETE = "DELETE FROM trabajos WHERE dniCliente = ? AND matriculaVehiculo = ? AND fechaInicio = ?";
-    private static final String GET_ALL = "SELECT id, dniCliente, matriculaVehiculo, fechaInicio, fechaFin, horas, precioMaterial, tipoTrabajo FROM trabajos ORDER BY fechaInicio";
-    private static final String GET_BY_CLIENTE = "SELECT id, dniCliente, matriculaVehiculo, fechaInicio, fechaFin, horas, precioMaterial, tipoTrabajo FROM trabajos WHERE dniCliente = ? ORDER BY fechaInicio";
-    private static final String GET_BY_VEHICULO = "SELECT id, dniCliente, matriculaVehiculo, fechaInicio, fechaFin, horas, precioMaterial, tipoTrabajo FROM trabajos WHERE matriculaVehiculo = ? ORDER BY fechaInicio";
+    private static final String INSERT = "INSERT INTO trabajos (cliente, vehiculo, fechaInicio, fechaFin, horas, precioMaterial, tipo) VALUES (?, ?, ?, ?, ?, ?, ?)";
+    private static final String FIND_BY_KEY = "SELECT * FROM trabajos WHERE cliente = ? AND vehiculo = ? AND fechaInicio = ?";
+    private static final String DELETE = "DELETE FROM trabajos WHERE cliente = ? AND vehiculo = ? AND fechaInicio = ?";
+    private static final String GET_ALL = "SELECT * FROM trabajos ORDER BY fechaInicio";
+    private static final String GET_BY_CLIENTE = "SELECT * FROM trabajos WHERE cliente = ? ORDER BY fechaInicio";
+    private static final String GET_BY_VEHICULO = "SELECT * FROM trabajos WHERE vehiculo = ? ORDER BY fechaInicio";
 
     // Actualizaciones usando clave compuesta
-    private static final String UPDATE_HORAS = "UPDATE trabajos SET horas = horas + ? WHERE dniCliente = ? AND matriculaVehiculo = ? AND fechaInicio = ?";
-    private static final String UPDATE_MATERIAL = "UPDATE trabajos SET precioMaterial = precioMaterial + ? WHERE dniCliente = ? AND matriculaVehiculo = ? AND fechaInicio = ?";
-    private static final String UPDATE_FECHA_FIN = "UPDATE trabajos SET fechaFin = ? WHERE dniCliente = ? AND matriculaVehiculo = ? AND fechaInicio = ?";
+    private static final String UPDATE_HORAS = "UPDATE trabajos SET horas = IFNULL(horas, 0) + ? WHERE cliente = ? AND vehiculo = ? AND fechaInicio = ?";
+    private static final String UPDATE_MATERIAL = "UPDATE trabajos SET precioMaterial = IFNULL(precioMaterial, 0) + ? WHERE cliente = ? AND vehiculo = ? AND fechaInicio = ?";
+    private static final String UPDATE_FECHA_FIN = "UPDATE trabajos SET fechaFin = ? WHERE cliente = ? AND vehiculo = ? AND fechaInicio = ?";
 
     // Atributos
     private static Trabajos instancia;
@@ -156,13 +156,13 @@ public class Trabajos implements ITrabajos {
             if (trabajo instanceof Mecanico mecanico) {
                 pstmt.setInt(5, mecanico.getHoras());
                 pstmt.setFloat(6, mecanico.getPrecioMaterial());
-                pstmt.setString(7, "Mecanico");
+                pstmt.setString(7, "Mecánico");
             } else if (trabajo instanceof Revision revision) {
                 // Ponemos 0 porque las columnas "horas" y "precioMaterial"
                 // no se usan para las Revisiones en este diseño de tabla única.
                 pstmt.setInt(5, 0);
                 pstmt.setFloat(6, 0);
-                pstmt.setString(7, "Revision");
+                pstmt.setString(7, "Revisión");
             }
 
             int filas = pstmt.executeUpdate();
@@ -179,8 +179,8 @@ public class Trabajos implements ITrabajos {
         Objects.requireNonNull(trabajo,"El trabajo no puede ser nulo.");
         if (!(trabajo instanceof Mecanico )) throw new TallerMecanicoExcepcion("Solo se pueden añadir horas a trabajos mecánicos.");
 
-        if (buscar(trabajo) != null){
-            throw new TallerMecanicoExcepcion("Ya existe el trabajo en la base de datos");
+        if (buscar(trabajo) == null){
+            throw new TallerMecanicoExcepcion("El trabajo no existe en la base de datos.");
         }
 
         try(PreparedStatement pstmt = conexion.prepareStatement(UPDATE_HORAS)){
@@ -204,8 +204,8 @@ public class Trabajos implements ITrabajos {
 
         if (!(trabajo instanceof Mecanico)) throw new TallerMecanicoExcepcion("Solo se puede añadir precio material a trabajos mecánicos.");
 
-        if (buscar(trabajo) != null) {
-            throw new TallerMecanicoExcepcion("Ya existe el trabajo en la base de datos.");
+        if (buscar(trabajo) == null) {
+            throw new TallerMecanicoExcepcion("El trabajo no existe en la base de datos.");
         }
             try(PreparedStatement pstmt = conexion.prepareStatement(UPDATE_MATERIAL)){
                 pstmt.setFloat(1,precioMaterial);
@@ -226,8 +226,8 @@ public class Trabajos implements ITrabajos {
     public Trabajo cerrar(Trabajo trabajo, LocalDate fechaFin) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(trabajo,"EL trabajo no puede ser nulo.");
 
-        if (buscar(trabajo) != null){
-            throw new TallerMecanicoExcepcion("Ya existe ese trabajo en la base de datos.");
+        if (buscar(trabajo) == null){
+            throw new TallerMecanicoExcepcion("El trabajo no existe en la base de datos.");
         }
         try(PreparedStatement pstmt = conexion.prepareStatement(UPDATE_FECHA_FIN)){
             pstmt.setDate(1,Date.valueOf(fechaFin));
@@ -246,9 +246,7 @@ public class Trabajos implements ITrabajos {
 
     @Override
     public Trabajo buscar(Trabajo trabajo) {
-        if (trabajo == null) {
-            throw new IllegalArgumentException("No se puede buscar un trabajo nulo.");
-        }
+        Objects.requireNonNull(trabajo,"No puedo buscar un trabajo nulo");
 
         try (PreparedStatement pstmt = conexion.prepareStatement(FIND_BY_KEY)) {
             pstmt.setString(1, trabajo.getCliente().getDni());
@@ -271,7 +269,7 @@ public class Trabajos implements ITrabajos {
         Objects.requireNonNull(trabajo,"El trabajo a borrar no puede ser nulo.");
 
         if (buscar(trabajo) == null){
-            throw new TallerMecanicoExcepcion("El trabajoa  borrar no existe.");
+            throw new TallerMecanicoExcepcion("El trabajo a  borrar no existe.");
         }
 
         try(PreparedStatement pstmt = conexion.prepareStatement(DELETE)){
@@ -287,12 +285,12 @@ public class Trabajos implements ITrabajos {
 
     // Metodo auxiliar privado para convertir una fila del ResultSet en un objeto Trabajo.
     private Trabajo construirTrabajoDesdeResultSet(ResultSet rs) throws SQLException {
-        String dniCliente = rs.getString("dniCliente");
-        String matricula = rs.getString("matriculaVehiculo");
+        String dniCliente = rs.getString("cliente");
+        String matricula = rs.getString("vehiculo");
         LocalDate fechaInicio = rs.getDate("fechaInicio").toLocalDate();
         Date fechaFinSql = rs.getDate("fechaFin");
         LocalDate fechaFin = (fechaFinSql != null) ? fechaFinSql.toLocalDate() : null;
-        String tipo = rs.getString("tipoTrabajo");
+        String tipo = rs.getString("tipo");
         int horas = rs.getInt("horas");
         float precioMaterial = rs.getFloat("precioMaterial");
 
@@ -309,7 +307,7 @@ public class Trabajos implements ITrabajos {
         }
 
         Trabajo trabajo;
-        if ("Mecanico".equalsIgnoreCase(tipo)) {
+        if ("Mecánico".equalsIgnoreCase(tipo)) {
             Mecanico mecanico = new Mecanico(cliente, vehiculo, fechaInicio);
             if (horas > 0) {
                 try {

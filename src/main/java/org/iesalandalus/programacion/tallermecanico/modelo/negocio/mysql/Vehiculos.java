@@ -13,9 +13,9 @@ import java.util.Objects;
 public class Vehiculos implements IVehiculos {
 
     // Constantes de Conexión
-    private static final String URL_CONEXION = "jdbc:mysql://3.238.65.106:3306/tallermecanico?useSSL=false&serverTimezone=UTC";
+    private static final String URL_CONEXION = "jdbc:mysql://3.82.24.109:3306/tallerMecanico?useSSL=false&serverTimezone=UTC";
     private static final String USUARIO = "root";
-    private static final String CONTRASENA = "1234";
+    private static final String CONTRASENA = "root";
 
     // Constantes SQL
     private static final String GET = "SELECT matricula, marca, modelo FROM vehiculos ORDER BY matricula";
@@ -23,8 +23,7 @@ public class Vehiculos implements IVehiculos {
     private static final String FIND = "SELECT matricula, marca, modelo FROM vehiculos WHERE matricula = ?";
     private static final String DELETE = "DELETE FROM vehiculos WHERE matricula = ?";
     // Consulta para evitar borrado de Vehiculo si tiene Trabajos (restricción adicional)
-    private static final String CHECK_TRABAJOS = "SELECT COUNT(*) FROM trabajos WHERE matriculaVehiculo = ?";
-
+    private static final String CHECK_TRABAJOS = "SELECT COUNT(*) FROM trabajos WHERE vehiculo = ?";
     // Atributos
     private static Vehiculos instancia; // Para el patrón Singleton
     private Connection conexion;
@@ -74,7 +73,7 @@ public class Vehiculos implements IVehiculos {
                 String matricula = rs.getString("matricula");
                 String marca = rs.getString("marca");
                 String modelo = rs.getString("modelo");
-                listaVehiculos.add(new Vehiculo(matricula,marca,modelo));
+                listaVehiculos.add(new Vehiculo(marca,modelo,matricula));
             }
         }catch (SQLException e) {
             System.err.println("ERROR: Error al obtener la lista de vehiculos: " + e.getMessage());
@@ -86,15 +85,10 @@ public class Vehiculos implements IVehiculos {
     public void insertar(Vehiculo vehiculo) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(vehiculo,"No se puede insertar un vehiculo nulo.");
 
-        if (buscar(vehiculo) == null){
-           throw new TallerMecanicoExcepcion("El vehículo a borrar no existe");
+        if (buscar(vehiculo) != null){
+           throw new TallerMecanicoExcepcion("ERROR: El vehículo ya existe en la base de datos.");
         }
 
-        //Verifico si tiene trabajos asociados
-        int trabajosAsociados = countTrabajos(vehiculo.matricula());
-        if (trabajosAsociados > 0) {
-            throw new TallerMecanicoExcepcion("ERROR: No se puede borrar el cliente porque tiene " + trabajosAsociados + " trabajo(s) asociado(s).");
-        }
 
         try(PreparedStatement pstmt = conexion.prepareStatement(INSERT)){
             pstmt.setString(1, vehiculo.matricula());
@@ -123,6 +117,7 @@ public class Vehiculos implements IVehiculos {
                     String matricula = rs.getString("matricula");
                     String marca = rs.getString("marca");
                     String modelo = rs.getString("modelo");
+                    vehiculoEncontrado = new Vehiculo(marca, modelo, matricula);
                 }
             }
         }catch (SQLException e){
@@ -133,7 +128,30 @@ public class Vehiculos implements IVehiculos {
 
     @Override
     public void borrar(Vehiculo vehiculo) throws TallerMecanicoExcepcion {
+        Objects.requireNonNull(vehiculo,"No puedo borrar un vehiculo nulo.");
 
+        if (buscar(vehiculo) == null) {
+            throw new TallerMecanicoExcepcion("ERROR: El vehículo a borrar no existe.");
+        }
+
+        // 1. Verificar trabajos asociados (nuevo requisito)
+        int trabajosAsociados = countTrabajos(vehiculo.matricula());
+        if (trabajosAsociados > 0) {
+            throw new TallerMecanicoExcepcion("ERROR: No se puede borrar el vehículo porque tiene " + trabajosAsociados + " trabajo(s) asociado(s).");
+        }
+
+        // 2. Proceder con el borrado si no hay trabajos
+        try (PreparedStatement pstmt = conexion.prepareStatement(DELETE)) {
+            pstmt.setString(1, vehiculo.matricula());
+
+            int filasAfectadas = pstmt.executeUpdate();
+            if (filasAfectadas == 0) {
+                throw new TallerMecanicoExcepcion("ERROR: El vehículo no existe o no se pudo borrar.");
+            }
+        } catch (SQLException e) {
+            System.err.println("ERROR: Error SQL al borrar vehículo: " + e.getMessage());
+            throw new TallerMecanicoExcepcion("Error al borrar vehículo en la base de datos: " + e.getMessage());
+        }
     }
     private int countTrabajos(String matriculaVehiculo) {
         int count = 0;
