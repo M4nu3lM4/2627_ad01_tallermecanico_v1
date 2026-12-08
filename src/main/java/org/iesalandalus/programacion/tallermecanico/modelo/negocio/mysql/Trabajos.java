@@ -251,6 +251,7 @@ public class Trabajos implements ITrabajos {
         Objects.requireNonNull(trabajo,"No puedo buscar un trabajo nulo");
 
         try (PreparedStatement pstmt = conexion.prepareStatement(FIND_BY_KEY)) {
+            //parámetros del where
             pstmt.setString(1, trabajo.getCliente().getDni());
             pstmt.setString(2, trabajo.getVehiculo().matricula());
             pstmt.setDate(3, java.sql.Date.valueOf(trabajo.getFechaInicio()));
@@ -275,6 +276,7 @@ public class Trabajos implements ITrabajos {
         }
 
         try(PreparedStatement pstmt = conexion.prepareStatement(DELETE)){
+            //parametros del where
             pstmt.setString(1,trabajo.getCliente().getDni());
             pstmt.setString(2,trabajo.getVehiculo().matricula());
             pstmt.setDate(3,Date.valueOf(trabajo.getFechaInicio()));
