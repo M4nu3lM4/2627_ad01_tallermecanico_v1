@@ -85,10 +85,11 @@ public class Clientes implements IClientes {
             throw new TallerMecanicoExcepcion("ERROR: El cliente ya existe en la base de datos");
         }
         try (PreparedStatement pstmt = conexion.prepareStatement(INSERT)){
+            // El índice de los parámetros comienza en 1
             pstmt.setString(1,cliente.getDni());
             pstmt.setString(2,cliente.getNombre());
             pstmt.setString(3,cliente.getTelefono());
-            int filasAfectadas = pstmt.executeUpdate();
+            int filasAfectadas = pstmt.executeUpdate(); //para INSERT,UPDATE y DELETE
             if (filasAfectadas == 0){
                 throw new TallerMecanicoExcepcion("ERROR: No se pudo insertar el cliente.");
             }
@@ -105,7 +106,7 @@ public class Clientes implements IClientes {
         if (clienteExistente == null){
             throw new TallerMecanicoExcepcion("ERROR: El cliente no existe en la base de datos a modificar.");
         }
-
+        // Asigna los nuevos valores solo si son válidos, si no, usa los existentes
         String nuevoNombre = (nombre != null && nombre.matches(Cliente.ER_NOMBRE)) ? nombre : clienteExistente.getNombre();
         String nuevoTelefono =(telefono != null & telefono.matches(Cliente.ER_TELEFONO)) ? telefono : clienteExistente.getTelefono();
 

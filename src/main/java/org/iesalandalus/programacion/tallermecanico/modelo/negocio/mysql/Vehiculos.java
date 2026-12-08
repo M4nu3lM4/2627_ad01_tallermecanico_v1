@@ -38,6 +38,7 @@ public class Vehiculos implements IVehiculos {
         return instancia;
     }
 
+    //Crea la conexion
     @Override
     public void comenzar() {
         try {
@@ -49,6 +50,7 @@ public class Vehiculos implements IVehiculos {
 
     }
 
+    //Cierra la conexion
     @Override
     public void terminar() {
         try {
@@ -63,6 +65,7 @@ public class Vehiculos implements IVehiculos {
         }
     }
 
+    //Obtengo la lista de vehiculos
     @Override
     public List<Vehiculo> get() {
         ArrayList<Vehiculo> listaVehiculos = new ArrayList<>();
@@ -81,6 +84,7 @@ public class Vehiculos implements IVehiculos {
         return List.copyOf(listaVehiculos);
     }
 
+    //Inserta un nuevo vehiculo en la base de datos
     @Override
     public void insertar(Vehiculo vehiculo) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(vehiculo,"No se puede insertar un vehiculo nulo.");
@@ -104,6 +108,7 @@ public class Vehiculos implements IVehiculos {
         }
     }
 
+    //Busca un nuevo vehiculo por matricula
     @Override
     public Vehiculo buscar(Vehiculo vehiculo) {
         Objects.requireNonNull(vehiculo,"No se puede buscar un vehículo nulo");
@@ -126,6 +131,7 @@ public class Vehiculos implements IVehiculos {
         return vehiculoEncontrado;
     }
 
+    //Borra un vehiculo existente
     @Override
     public void borrar(Vehiculo vehiculo) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(vehiculo,"No puedo borrar un vehiculo nulo.");
@@ -153,6 +159,8 @@ public class Vehiculos implements IVehiculos {
             throw new TallerMecanicoExcepcion("Error al borrar vehículo en la base de datos: " + e.getMessage());
         }
     }
+
+    //Metodo extra para contar trabajos asociados a una matricula(vehiculo)
     private int countTrabajos(String matriculaVehiculo) {
         int count = 0;
         try (PreparedStatement pstmt = conexion.prepareStatement(CHECK_TRABAJOS)) {

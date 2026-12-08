@@ -42,6 +42,7 @@ public class Trabajos implements ITrabajos {
         }
         return instancia;
     }
+    //Crea la conexion
     @Override
     public void comenzar() {
         try {
@@ -51,7 +52,7 @@ public class Trabajos implements ITrabajos {
             System.err.println("ERROR: No se pudó establecer la conexión a la base de datos");
         }
     }
-
+    //Cierro la conexion
     @Override
     public void terminar() {
         try {
@@ -65,7 +66,7 @@ public class Trabajos implements ITrabajos {
             conexion = null;
         }
     }
-
+    //Obtengo la lista de trabajos
     @Override
     public List<Trabajo> get() {
         List<Trabajo> listaTrabajos = new ArrayList<>();
@@ -75,11 +76,11 @@ public class Trabajos implements ITrabajos {
                 listaTrabajos.add(construirTrabajoDesdeResultSet(rs));
             }
         } catch (SQLException e) {
-            System.err.println("ERROR: Error al botener la lista de trabajos: "+ e.getMessage());
+            System.err.println("ERROR: Error al obtener la lista de trabajos: "+ e.getMessage());
         }
         return List.copyOf(listaTrabajos);
     }
-
+    //Obtengo la lista de clientes
     @Override
     public List<Trabajo> get(Cliente cliente) {
         List<Trabajo> listaTrabajos = new ArrayList<>();
@@ -95,7 +96,7 @@ public class Trabajos implements ITrabajos {
         }
         return List.copyOf(listaTrabajos);
     }
-
+    //Obtengo la lista de vehiculos
     @Override
     public List<Trabajo> get(Vehiculo vehiculo) {
         List<Trabajo> listaTrabajos = new ArrayList<>();
@@ -111,7 +112,7 @@ public class Trabajos implements ITrabajos {
         }
         return List.copyOf(listaTrabajos);
     }
-
+    //Obtengo las estadisticas mensuales
     @Override
     public Map<TipoTrabajo, Integer> getEstadisticasMensuales(LocalDate mes) {
        Map<TipoTrabajo,Integer> estadisticas = new HashMap<>();
@@ -132,7 +133,7 @@ public class Trabajos implements ITrabajos {
        }
        return estadisticas;
     }
-
+    //Inserta un trabajo en la base de datos
     @Override
     public void insertar(Trabajo trabajo) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(trabajo,"No se puede insertar un trabajo nulo.");
@@ -173,7 +174,7 @@ public class Trabajos implements ITrabajos {
             throw new TallerMecanicoExcepcion("Error al insertar trabajo: " + e.getMessage());
         }
     }
-
+    //Añade horas a los trabajos mecánicos
     @Override
     public Trabajo anadirHoras(Trabajo trabajo, int horas) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(trabajo,"El trabajo no puede ser nulo.");
@@ -197,7 +198,7 @@ public class Trabajos implements ITrabajos {
             throw new TallerMecanicoExcepcion("Error al añadir horas: "+e.getMessage());
         }
     }
-
+    //Añade precio material a los trabajos mecánicos
     @Override
     public Trabajo anadirPrecioMaterial(Trabajo trabajo, float precioMaterial) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(trabajo,"El trabajo no puede ser nulo.");
@@ -222,6 +223,7 @@ public class Trabajos implements ITrabajos {
             }
     }
 
+    //Cierra un trabajo con la fecha fin
     @Override
     public Trabajo cerrar(Trabajo trabajo, LocalDate fechaFin) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(trabajo,"EL trabajo no puede ser nulo.");
@@ -243,7 +245,7 @@ public class Trabajos implements ITrabajos {
             throw new TallerMecanicoExcepcion("Error al cerrar el trabajo."+ e.getMessage());
         }
     }
-
+    //Busca un trabajo por dni(cliente), matricula(Vehiculo) y fecha de inicio
     @Override
     public Trabajo buscar(Trabajo trabajo) {
         Objects.requireNonNull(trabajo,"No puedo buscar un trabajo nulo");
@@ -263,7 +265,7 @@ public class Trabajos implements ITrabajos {
         }
         return null;
     }
-
+    //Borra un trabajo
     @Override
     public void borrar(Trabajo trabajo) throws TallerMecanicoExcepcion {
         Objects.requireNonNull(trabajo,"El trabajo a borrar no puede ser nulo.");
